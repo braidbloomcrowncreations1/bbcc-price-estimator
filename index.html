@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BB Crown Creations – Price Estimator</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#e37cb3">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<style>
+:root{ --pink:#f6ddea; --hotpink:#e37cb3; --ink:#111; --card:#fff; --gray:#777; }
+html,body{margin:0;padding:0;background:var(--pink);font-family:system-ui,-apple-system,Segoe UI,Roboto,Inter,Helvetica,Arial,sans-serif;color:var(--ink);}
+.wrap{max-width:960px;margin:24px auto;padding:16px;}
+.brand{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;margin-bottom:16px}
+.brand h1{font-size:1.35rem;line-height:1.2;margin:0}
+.brand .sub{color:var(--gray);font-size:.95rem}
+.card{background:var(--card);border-radius:16px;box-shadow:0 6px 24px rgba(0,0,0,.08);padding:18px;margin-bottom:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+label{display:block;font-weight:600;margin-bottom:6px}
+select,button{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #ddd;background:#fff;font-size:15px}
+.result{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;align-items:stretch}
+.stat{border:1px dashed #e8c6d8;border-radius:14px;padding:14px;background:#fff}
+.stat h3{margin:0 0 6px 0;font-size:.95rem;color:#444}
+.stat .big{font-size:1.6rem;font-weight:800}
+.tip{font-style:italic;color:#444}
+.muted{color:#666;font-size:.9rem}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+.primary{background:var(--hotpink);color:#fff;border-color:#d76aa6;font-weight:700}
+.ghost{background:#fff}
+.footer{color:#555;font-size:.8rem;text-align:center;margin-top:8px}
+details summary{cursor:pointer;font-weight:700;margin-bottom:8px}
+pre{white-space:pre-wrap;background:#faf6fb;border:1px solid #f0d9ea;padding:8px;border-radius:8px;font-size:.85rem}
+.install{position:fixed;right:16px;bottom:16px;z-index:10}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="brand">
+<h1>💖 BB Crown Creations – Price Estimator</h1>
+<div class="sub">Estimate service price & time based on style, size, length, hair, and add-ons.</div>
+</div>
+
+<div class="card">
+<div class="grid">
+<div><label for="style">Style Type</label><select id="style"></select></div>
+<div><label for="size">Size</label><select id="size"></select></div>
+<div><label for="length">Length</label><select id="length"></select></div>
+<div><label for="hairProvided">Hair Provided by Client?</label><select id="hairProvided"></select></div>
+<div><label for="addon1">Add-on 1</label><select id="addon1"></select></div>
+<div><label for="addon2">Add-on 2</label><select id="addon2"></select></div>
+<div><label for="addon3">Add-on 3</label><select id="addon3"></select></div>
+</div>
+<div class="actions" style="margin-top:14px">
+<button class="primary" id="calcBtn">Calculate</button>
+<button class="ghost" id="resetBtn">Reset</button>
+<button class="install ghost" id="installBtn" style="display:none">Install App</button>
+</div>
+</div>
+
+<div class="card result">
+<div class="stat"><h3>💲 Estimated Price</h3><div id="price" class="big">$0</div><div class="muted">Includes add-ons and hair cost (if you supply hair).</div></div>
+<div class="stat"><h3>⏱️ Estimated Time</h3><div id="time" class="big">0.00 hrs</div><div class="muted">Time adjusts with size, length, and add-ons.</div></div>
+<div class="stat"><h3>💬 Professional Tip</h3><div id="tip" class="tip">Select options to generate a tip.</div></div>
+</div>
+
+<div class="card">
+<details>
+<summary>Adjust Pricing Rules (optional)</summary>
+<p class="muted">You can tweak numbers below to match your exact BBCC pricing. This only changes your local copy.</p>
+<pre id="configView"></pre>
+<div class="actions">
+<button id="exportConfig">Download current rules (JSON)</button>
+<input type="file" id="importConfig" accept="application/json" class="ghost">
+</div>
+<p class="muted">Tip: You can also print this page to PDF to share a static version with students.</p>
+</details>
+</div>
+
+<div class="footer">© 2025 Braid & Bloom Crown Creations — All Rights Reserved.</div>
+</div>
+
+<script>
+const defaultConfig={styles:{
+"Box Braids":{basePrice:180,baseTime:5.0},
+"Knotless Box Braids":{basePrice:200,baseTime:5.5},
+"Twists":{basePrice:160,baseTime:4.5},
+"Cornrows (Basic)":{basePrice:80,baseTime:3.5},
+"Feed-in Cornrows":{basePrice:120,baseTime:3.5},
+"Rope Braid":{basePrice:120,baseTime:3.0},
+"Fishtail Braid":{basePrice:90,baseTime:2.0}},
+sizeMultiplier:{"Small":1.30,"Medium":1.00,"Large":0.85},
+lengthMultiplier:{"Shoulder":0.85,"Mid-Back":1.00,"Waist":1.20,"Butt":1.35,"Knee":1.50},
+hairCostIfNotProvided:{"Shoulder":15,"Mid-Back":20,"Waist":30,"Butt":40,"Knee":50},
+yesNo:["Yes","No"],
+addons:{"":{price:0,time:0.00},"Beads":{price:10,time:0.10},"Color":{price:15,time:0.10},"Accessories":{price:10,time:0.05},"Wash & Blow Dry":{price:25,time:0.50},"Scalp Treatment":{price:15,time:0.25},"Touch-up":{price:30,time:1.00}},
+tips:["Always confirm size and length before you price.","Add time for parting, breaks, and cleanup.","Your time is valuable—price with confidence.","Include product and hair costs if you provide them.","Be clear about add-ons before you start.","Great work deserves great pricing—don’t undercharge."]};
+let cfg=JSON.parse(localStorage.getItem("bbcc_price_cfg")||JSON.stringify(defaultConfig));
+const $=id=>document.getElementById(id);
+const fill=(sel,obj)=>{sel.innerHTML="";Object.keys(obj).forEach(k=>sel.appendChild(new Option(k,k)));};
+const fillArr=(sel,arr)=>{sel.innerHTML="";arr.forEach(v=>sel.appendChild(new Option(v,v)));};
+function initSelectors(){
+fill($("style"),cfg.styles);fill($("size"),cfg.sizeMultiplier);fill($("length"),cfg.lengthMultiplier);fillArr($("hairProvided"),cfg.yesNo);
+["addon1","addon2","addon3"].forEach(id=>{const sel=$(id);sel.innerHTML="";Object.keys(cfg.addons).forEach(name=>sel.appendChild(new Option(name,name)));sel.value="";});
+$("style").selectedIndex=0;$("size").value="Medium";$("length").value="Mid-Back";$("hairProvided").value="No";
+}
+function pickTip(){const t=cfg.tips;return t[Math.floor(Math.random()*t.length)];}
+function calculate(){
+const style=$("style").value,size=$("size").value,length=$("length").value,hairProvided=$("hairProvided").value;
+const addVals=[$("addon1").value,$("addon2").value,$("addon3").value];
+const base=cfg.styles[style]||{basePrice:0,baseTime:0},sizeM=cfg.sizeMultiplier[size]??1,lenM=cfg.lengthMultiplier[length]??1;
+const addons=addVals.map(v=>cfg.addons[v]||{price:0,time:0});
+const addonsPrice=addons.reduce((s,a)=>s+(a.price||0),0),addonsTime=addons.reduce((s,a)=>s+(a.time||0),0);
+const hairCost=(hairProvided==="Yes")?0:(cfg.hairCostIfNotProvided[length]||0);
+const price=Math.round((base.basePrice*sizeM*lenM)+hairCost+addonsPrice);
+const time=((base.baseTime*sizeM*lenM)+addonsTime).toFixed(2);
+$("price").textContent=`$${price.toLocaleString()}`;$("time").textContent=`${time} hrs`;$("tip").textContent=pickTip();
+}
+function resetAll(){initSelectors();$("price").textContent="$0";$("time").textContent="0.00 hrs";$("tip").textContent="Select options to generate a tip.";}
+function refreshConfigView(){$("configView").textContent=JSON.stringify(cfg,null,2);}
+document.getElementById("calcBtn").addEventListener("click",calculate);
+document.getElementById("resetBtn").addEventListener("click",resetAll);
+document.getElementById("exportConfig").addEventListener("click",()=>{const blob=new Blob([JSON.stringify(cfg,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="bbcc_pricing_rules.json";a.click();URL.revokeObjectURL(url);});
+document.getElementById("importConfig").addEventListener("change",(e)=>{const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const nc=JSON.parse(reader.result);cfg=nc;localStorage.setItem("bbcc_price_cfg",JSON.stringify(cfg));initSelectors();refreshConfigView();alert("Rules updated.");}catch(err){alert("Invalid rules file.");}};reader.readAsText(file);});
+// PWA install
+let deferredPrompt;window.addEventListener('beforeinstallprompt',(e)=>{e.preventDefault();deferredPrompt=e;document.getElementById('installBtn').style.display='inline-block';});
+document.getElementById('installBtn').addEventListener('click',async()=>{if(deferredPrompt){deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;document.getElementById('installBtn').style.display='none';}});
+// SW
+if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js');});}
+initSelectors();refreshConfigView();
+</script>
+</body>
+</html>
