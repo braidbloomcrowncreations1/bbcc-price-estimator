@@ -1,0 +1,11 @@
+{
+"name": "BB Crown Creations – Price Estimator",
+"short_name": "BBCC Estimator",
+"start_url": ".",
+"display": "standalone",
+"background_color": "#f6ddea",
+"theme_color": "#e37cb3",
+"icons": [
+{ "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+]
+}
